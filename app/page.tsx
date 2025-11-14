@@ -1,15 +1,72 @@
+"use client";
+
 import DraggableScrollContainer from "./components/DraggableScrollContainer";
+import { useUser } from "./hooks/useUser";
+import { useTrips } from "./hooks/useTrips";
 
 export default function Home() {
+  const { currentUser, users, activeUserId, isLoadingUser, handleUserChange } =
+    useUser();
+
+  const {
+    trips,
+    isLoading: isLoadingTrips,
+    isError,
+    error,
+  } = useTrips({
+    userId: activeUserId,
+    enabled: !!currentUser || activeUserId !== null,
+  });
+
+  const isLoading = isLoadingUser || isLoadingTrips;
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {/* 상단 헤더 */}
       <header className="bg-white shadow-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex flex-col items-center space-y-4">
-            <h1 className="text-2xl font-bold text-blue-600">
-              즐거운 여행을 쉽게 트립스토어
-            </h1>
+            <div className="w-full flex items-center justify-between">
+              <h1 className="text-2xl font-bold text-blue-600">
+                즐거운 여행을 쉽게 트립스토어
+              </h1>
+              {/* 사용자 정보 및 선택 */}
+              <div className="flex items-center space-x-3">
+                {currentUser && (
+                  <div className="flex items-center space-x-2">
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-gray-800">
+                        {currentUser.name}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {currentUser.membershipType === "basic" && "일반 회원"}
+                        {currentUser.membershipType === "premium" &&
+                          "프리미엄 회원"}
+                        {currentUser.membershipType === "vip" && "VIP 회원"}
+                      </p>
+                    </div>
+                    <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                      <span className="text-blue-600 font-semibold">
+                        {currentUser.name.charAt(0)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {users && users.length > 0 && (
+                  <select
+                    value={activeUserId || ""}
+                    onChange={(e) => handleUserChange(parseInt(e.target.value))}
+                    className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {users.map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.name} ({user.membershipType})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
             <div className="w-full max-w-2xl">
               <a
                 href="#"
@@ -78,57 +135,81 @@ export default function Home() {
               트립스토어 빅세일 START 초특가에 최대 혜택까지 준비 완료!
             </p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { discount: 22, price: 416 },
-              { discount: 21, price: 600 },
-              { discount: 12, price: 652 },
-              { discount: 12, price: 165 },
-            ].map((item, idx) => (
-              <div
-                key={idx}
-                className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
-              >
-                <div className="h-48 bg-linear-to-br from-blue-200 to-purple-200"></div>
-                <div className="p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="bg-red-500 text-white text-xs px-2 py-1 rounded">
-                      특가
-                    </span>
-                    <button className="text-gray-400 hover:text-red-500">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                  <h3 className="font-semibold text-sm mb-2 line-clamp-2">
-                    초특가 핫딜 패키지 {idx + 3}박 {idx + 5}일
-                  </h3>
-                  <p className="text-xs text-gray-500 mb-2">
-                    5성급 · 노옵션 · 전일 조식
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-red-500 font-bold">
-                      {item.discount}%
-                    </span>
-                    <span className="text-gray-700 font-semibold">
-                      {item.price.toLocaleString()},000원 부터
-                    </span>
+          {isLoading && (
+            <div className="text-center py-8">
+              <p className="text-gray-600">여행 상품을 불러오는 중...</p>
+            </div>
+          )}
+          {isError && (
+            <div className="text-center py-8">
+              <p className="text-red-600">
+                데이터를 불러오는 중 오류가 발생했습니다:{" "}
+                {error instanceof Error ? error.message : "알 수 없는 오류"}
+              </p>
+            </div>
+          )}
+          {trips && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {trips.map((trip) => (
+                <div
+                  key={trip.id}
+                  className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                >
+                  <div className="h-48 bg-linear-to-br from-blue-200 to-purple-200"></div>
+                  <div className="p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="bg-red-500 text-white text-xs px-2 py-1 rounded">
+                        특가
+                      </span>
+                      <button className="text-gray-400 hover:text-red-500">
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                    <h3 className="font-semibold text-sm mb-2 line-clamp-2">
+                      {trip.title}
+                    </h3>
+                    <p className="text-xs text-gray-500 mb-2">
+                      {trip.description}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      {trip.discount && (
+                        <span className="text-red-500 font-bold">
+                          {trip.discount}%
+                        </span>
+                      )}
+                      <span className="text-gray-700 font-semibold">
+                        {trip.price.toLocaleString()}원 부터
+                      </span>
+                    </div>
+                    {trip.tags && trip.tags.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {trip.tags.map((tag, idx) => (
+                          <span
+                            key={idx}
+                            className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
           <div className="text-center mt-4">
             <button className="text-blue-600 font-semibold hover:underline">
               더 보러가기
